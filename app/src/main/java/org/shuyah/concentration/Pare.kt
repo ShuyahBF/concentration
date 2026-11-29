@@ -73,6 +73,12 @@ class RecepteurPlanning : BroadcastReceiver() {
         // goAsync : le récepteur reste en vie le temps du son (sinon le système peut l'arrêter avant la fin de la mélodie)
         Plantage.installer(c)
         val attente = goAsync()
-        Thread { try { Pare.appliquer(c); Thread.sleep(1500) } finally { attente.finish() } }.start()
+        val misAJour = i.action == Intent.ACTION_MY_PACKAGE_REPLACED
+        Thread {
+            try {
+                Pare.appliquer(c); Thread.sleep(1500)
+                if (misAJour) RappelAccessibilite.controlerApresMiseAJour(c)     // 1.58 : Android coupe parfois l'accessibilité pendant une mise à jour
+            } finally { attente.finish() }
+        }.start()
     }
 }

@@ -165,6 +165,9 @@ object Reglages {
      * Xiaomi : le réglage « Pas de restriction » de la fiche de l'application est propre à MIUI et ne peut pas être lu par Android ;
      * l'utilisateur le confirme lui-même (la ligne « Batterie » passe alors au vert).
      */
+    /** 1.58 : vrai dès que le service d'accessibilité a été vu ACTIF au moins une fois : sert à savoir qu'Android l'a COUPÉ (mise à jour) et non qu'il n'a jamais été activé. */
+    fun accesDejaActif(c: Context) = p(c).getBoolean("acces_deja_actif", false)
+    fun accesDejaActif(c: Context, v: Boolean) = p(c).edit().putBoolean("acces_deja_actif", v).apply()
     fun batterieConfirmee(c: Context) = p(c).getBoolean("batterieConfirmee", false)
     fun batterieConfirmee(c: Context, v: Boolean) = p(c).edit().putBoolean("batterieConfirmee", v).apply()
 

@@ -36,6 +36,8 @@ class ServiceVerrou : AccessibilityService() {
 
     /** Le bouton d'accessibilité (Xiaomi : bouton rond sur le bord de l'écran) ouvre la fenêtre « État » de Concentration. */
     override fun onServiceConnected() {
+        Reglages.accesDejaActif(this, true)                                       // 1.58 : le service a bien été activé (voir RappelAccessibilite)
+        RappelAccessibilite.effacer(this)                                         // la notification « réactivez » n'a plus lieu d'être
         // (Re)démarrage du service d'accessibilité (le système le relance après l'avoir arrêté : économiseur de batterie, mise à jour…) : le pare-feu est remis
         // dans le bon état TOUT DE SUITE, sans attendre un changement de fenêtre (v1.52)
         JournalPare.noter(this, "Service d'accessibilité (re)démarré : contrôle immédiat du pare-feu", sansRepeter = true)

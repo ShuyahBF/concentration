@@ -196,6 +196,7 @@ private fun Ecran(retour: Int) {
     // Les états des autorisations sont relus aussi à chaque tick (toutes les 20 s) : sinon une ligne reste rouge alors que le réglage vient de passer au vert
     val okNotif = remember(retour, maintenant) { accesNotifications(c) }
     val okAcces = remember(retour, maintenant) { accessibiliteActive(c) }
+    LaunchedEffect(okAcces) { if (okAcces) Reglages.accesDejaActif(c, true) }   // 1.58 : mémorise que l'accessibilité a déjà été active
     val okVpn = remember(retour, tickVpn, maintenant) { Pare.autorise(c) }
     // Tout changement de réglage met le pare-feu à jour (recréation du tunnel) et reprogramme les réveils
     LaunchedEffect(actif, pareFeu, toutSauf, bloquees, autorisees, plages.toList(), okVpn) { Pare.appliquer(c, forcer = true) }
