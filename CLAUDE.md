@@ -104,3 +104,8 @@ Les règles permanentes du propriétaire (commits, version, commentaires, secret
 - Cause : Android remet « Concentration (verrou) » sur « Désactivé » pendant la mise à jour (pas de restriction de sécurité : le service n'est pas grisé). Une application ne peut PAS réactiver seule un service d'accessibilité (sauf autorisation `WRITE_SECURE_SETTINGS` donnée par ordinateur, écartée : le propriétaire ne manipule pas d'outils techniques).
 - `RappelAccessibilite.kt` : après `MY_PACKAGE_REPLACED` (`RecepteurPlanning`), si le service a DÉJÀ été vu actif (`Reglages.accesDejaActif`, posé par `ServiceVerrou.onServiceConnected` et l'écran principal) et ne l'est plus après un second contrôle (6 s), notification « Réactivez l'accessibilité » qui ouvre Paramètres → Accessibilité, et une ligne dans le journal du pare-feu. La notification disparaît quand le service se reconnecte. Rien n'est envoyé si l'accessibilité n'a jamais été activée.
 - À essayer sur téléphone : mise à jour par ShuyahStore, puis attendre la notification.
+
+## Fusion des pull requests : TOUJOURS (règle du propriétaire, 29/11/2026 : « fusionne la PR. Toujours. C'est une règle »)
+- Toute pull request ouverte par Claude est FUSIONNÉE tout de suite après son ouverture (passée de « brouillon » à « prête », puis fusionnée), sans attendre l'essai du propriétaire et sans demander :
+  applications Android comprises (Loois Mobile, Concentration, Personnel de maison), dont l'APK est déjà publié dans ShuyahStore.
+- Seules exceptions : une CI rouge ou un conflit non résolu. Après la fusion : se replacer sur la branche de base et supprimer la branche locale vérifiée (règle Git ci-dessus), puis envoyer le compte rendu par e-mail.
