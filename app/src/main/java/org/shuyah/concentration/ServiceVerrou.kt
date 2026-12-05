@@ -16,7 +16,16 @@ class ServiceVerrou : AccessibilityService() {
     private var dernierBlocage = 0L
     private var dernierControlePareFeu = 0L
 
+    /**
+     * v1.58 (propriétaire, 05/12/2026 : « l'option d'accessibilité du verrou continue de se désactiver ») : Android RETIRE un service d'accessibilité de la liste des services activés
+     * quand il plante : il suffit d'une exception non rattrapée dans cette fonction (lecture de la fenêtre, base, démarrage d'écran depuis l'arrière-plan…). Tout le traitement est donc
+     * enveloppé : une erreur est notée dans le journal du pare-feu (Niveau 3) au lieu de faire tomber le service.
+     */
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
+        try { traiter(e) } catch (t: Throwable) { JournalPare.noter(this, "Erreur évitée dans le service d'accessibilité : ${t.javaClass.simpleName} ${t.message ?: ""}".take(200), sansRepeter = true) }
+    }
+
+    private fun traiter(e: AccessibilityEvent?) {
         // v1.25 : lecture de la fenêtre « Infos de l'opérateur », seulement pendant les 2 minutes qui suivent l'appui sur le bouton de Concentration
         if (e != null && LectureMenu.attendu(this)) LectureMenu.depuisFenetre(this)
         if (e?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
@@ -36,6 +45,10 @@ class ServiceVerrou : AccessibilityService() {
 
     /** Le bouton d'accessibilité (Xiaomi : bouton rond sur le bord de l'écran) ouvre la fenêtre « État » de Concentration. */
     override fun onServiceConnected() {
+        try { demarrer() } catch (t: Throwable) { JournalPare.noter(this, "Erreur évitée au démarrage du service d'accessibilité : ${t.javaClass.simpleName} ${t.message ?: ""}".take(200)) }
+    }
+
+    private fun demarrer() {
         Reglages.accesDejaActif(this, true)                                       // 1.58 : le service a bien été activé (voir RappelAccessibilite)
         RappelAccessibilite.effacer(this)                                         // la notification « réactivez » n'a plus lieu d'être
         // (Re)démarrage du service d'accessibilité (le système le relance après l'avoir arrêté : économiseur de batterie, mise à jour…) : le pare-feu est remis
@@ -52,4 +65,16 @@ class ServiceVerrou : AccessibilityService() {
     }
 
     override fun onInterrupt() {}
+
+    /** v1.58 : le journal garde la trace de chaque ARRÊT du service (arrêt par le système, désactivation à la main…), avec l'heure : c'est ce qui permettra de trouver la cause. */
+    override fun onUnbind(intent: Intent?): Boolean {
+        JournalPare.noter(this, "Service d'accessibilité ARRÊTÉ (déconnecté par le système ou désactivé)")
+        RappelAccessibilite.controlerApresArret(this)            // 1.59 : prévient si le service ne revient pas tout seul
+        return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        JournalPare.noter(this, "Service d'accessibilité détruit")
+        super.onDestroy()
+    }
 }
