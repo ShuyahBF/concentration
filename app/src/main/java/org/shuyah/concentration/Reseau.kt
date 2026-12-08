@@ -188,11 +188,15 @@ object Reseau {
 class RecepteurReseau : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val attente = goAsync()
+        // 1.60 : finish() ne doit être appelé QU'UNE SEULE FOIS (sinon « Broadcast already finished » fait planter l'application) :
+        // trois chemins pouvaient le faire (carte absente, délai de 9 s, réponse reçue) ; ce drapeau garantit un seul appel.
+        val termine = java.util.concurrent.atomic.AtomicBoolean(false)
+        val terminer = { if (termine.compareAndSet(false, true)) { try { attente.finish() } catch (e: Throwable) { } } }
         val carte = Reseau.cartes(c).firstOrNull { it.donnees }
-        if (carte == null || !Reseau.ussdAutorise(c)) { attente.finish(); return }
+        if (carte == null || !Reseau.ussdAutorise(c)) { terminer(); return }
         // Le système limite la durée d'un récepteur : on rend la main après 9 s au plus (la réponse est traitée si elle arrive avant)
-        Handler(Looper.getMainLooper()).postDelayed({ try { attente.finish() } catch (e: Exception) { } }, 9_000)
-        Reseau.verifier(c, carte) { try { attente.finish() } catch (e: Exception) { } }
+        Handler(Looper.getMainLooper()).postDelayed({ terminer() }, 9_000)
+        try { Reseau.verifier(c, carte) { terminer() } } catch (e: Throwable) { terminer() }
     }
 }
 
