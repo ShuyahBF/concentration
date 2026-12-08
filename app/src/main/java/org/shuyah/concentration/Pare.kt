@@ -78,7 +78,7 @@ class RecepteurPlanning : BroadcastReceiver() {
             try {
                 Pare.appliquer(c); Thread.sleep(1500)
                 if (misAJour) RappelAccessibilite.controlerApresMiseAJour(c)     // 1.58 : Android coupe parfois l'accessibilité pendant une mise à jour
-            } finally { attente.finish() }
+            } finally { try { attente.finish() } catch (e: Throwable) { } }   // 1.60 : jamais d'exception si le système a déjà terminé la diffusion
         }.start()
     }
 }
