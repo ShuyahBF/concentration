@@ -124,3 +124,11 @@ Les règles permanentes du propriétaire (commits, version, commentaires, secret
   chaque arrêt du service (`onUnbind`, `onDestroy`) est noté AVEC L'HEURE dans le journal du pare-feu (Niveau 3) pour trouver la cause ; s'il ne revient pas dans les 6 s et que le verrou est voulu, notification « réactivez » qui ouvre Paramètres → Accessibilité (`RappelAccessibilite.controlerApresArret`).
 - Une application ne peut pas réactiver seule un service d'accessibilité (voir 1.58). Conseils Xiaomi à donner : Paramètres → Applications → Concentration → Économiseur de batterie « Aucune restriction » ; démarrage automatique autorisé ; verrouiller l'application dans les récents.
 - À essayer sur téléphone ; si le verrou se coupe encore, copier le journal du pare-feu (Niveau 3) : il dit si l'arrêt vient d'une erreur, du système ou de l'utilisateur.
+
+## Parallélisation automatique des traitements (règle du propriétaire, 12/12/2026 : « parallélise automatiquement tous traitements/tâches qui le peuvent »)
+- Tout traitement ou tâche dont les parties sont INDÉPENDANTES (lectures de base, comptages, appels à des services, calculs) est lancé EN PARALLÈLE dès sa conception : serveur Python = `asyncio.gather(...)` (avec `return_exceptions=True`
+  quand une lecture qui échoue ne doit pas casser les autres) ; jamais une suite de `await` l'un après l'autre quand rien ne les lie. Même principe côté site (`Promise.all`) et en tâche de fond (`asyncio.create_task`).
+- On ne parallélise PAS ce qui dépend d'un résultat précédent, ni des écritures qui doivent rester ordonnées (numérotation, solde, transaction) ; deux écritures sur la même fiche restent en série.
+- Un code existant que l'on retouche et qui enchaîne des lectures indépendantes est parallélisé au passage. Modèles : `backend/consignes_stats.py` (6 lectures ensemble), `routes/liluvine_wa_autoreply.py` (contexte du compte + RAG métier, base de connaissances + mémoire Qdrant, lectures de consignes).
+- Cette règle prolonge la règle 7 (chargement des pages et gros calculs) : elle vaut pour TOUTES les plateformes, existantes ou à venir.
+
