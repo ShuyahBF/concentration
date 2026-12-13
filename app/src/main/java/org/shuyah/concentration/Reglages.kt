@@ -15,6 +15,13 @@ object Reglages {
     fun sawaliCle(c: Context) = p(c).getString("sawali_cle", "") ?: ""
     fun sawali(c: Context, url: String, source: String, cle: String) = p(c).edit().putString("sawali_url", url.trim()).putString("sawali_source", source.trim()).putString("sawali_cle", cle.trim()).apply()
     /** Envoi automatique à chaque nouveau paiement et après chaque lecture de SMS passés (activé par défaut). */
+    /** Message écrit par Liluvine aux appelants WhatsApp refusés par la Concentration (réglé dans l'application, voir MessageAppelants). */
+    fun messageAppelants(c: Context) = p(c).getString("message_appelants", "") ?: ""
+    fun messageAppelants(c: Context, v: String) = p(c).edit().putString("message_appelants", v).putBoolean("message_appelants_sync", false).apply()
+    /** Dernier texte que SAWALI a bien reçu, et vrai tant que le message enregistré n'a pas changé depuis. */
+    fun messageAppelantsEnvoye(c: Context) = p(c).getString("message_appelants_envoye", "") ?: ""
+    fun messageAppelantsEnvoye(c: Context, v: String) = p(c).edit().putString("message_appelants_envoye", v).putBoolean("message_appelants_sync", true).apply()
+    fun messageAppelantsSync(c: Context) = p(c).getBoolean("message_appelants_sync", true)
     fun sawaliAuto(c: Context) = p(c).getBoolean("sawali_auto", true)
     fun sawaliAuto(c: Context, v: Boolean) = p(c).edit().putBoolean("sawali_auto", v).apply()
 
