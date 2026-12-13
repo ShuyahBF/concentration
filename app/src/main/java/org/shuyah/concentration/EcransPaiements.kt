@@ -154,10 +154,40 @@ internal fun OngletPaiements(retour: Int, maintenant: Long) {
         Button({
             Reglages.sawali(c, urlSawali, sourceSawali, cleSawali)
             envoiEnCours = true; messageEnvoi = null
-            portee.launch { val b = withContext(Dispatchers.IO) { EnvoiSawali.envoyer(c) }; envoiEnCours = false; messageEnvoi = b.message + if (b.restants > 0) " ${b.restants} restant(s)." else ""; version++ }
+            portee.launch { val b = withContext(Dispatchers.IO) { EnvoiSawali.envoyer(c).also { if (MessageAppelants.aEnvoyer(c)) MessageAppelants.envoyer(c) } }; envoiEnCours = false; messageEnvoi = b.message + if (b.restants > 0) " ${b.restants} restant(s)." else ""; version++ }
         }, enabled = !envoiEnCours && EnvoiSawali.configure(sourceSawali, cleSawali), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Icon(Icons.Filled.CloudUpload, null); Spacer(Modifier.width(8.dp)); Text("Enregistrer et envoyer maintenant") }
         if (envoiEnCours) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
         messageEnvoi?.let { Text(it, fontSize = 13.sp, color = BleuNuit, modifier = Modifier.padding(top = 6.dp)) }
+    }
+
+    // ------------------------------------------------------------------ 1 ter. Message aux appelants WhatsApp refusés (réglé ici, sans profil SAWALI)
+    val messageEnregistre = remember(version) { Reglages.messageAppelants(c) }
+    var messageAppel by remember { mutableStateOf(messageEnregistre) }
+    var envoiMessage by remember { mutableStateOf(false) }
+    var bilanMessage by remember { mutableStateOf<String?>(null) }
+    val messagePropre = MessageAppelants.nettoyer(messageAppel)
+    val messageModifie = messagePropre != messageEnregistre
+    Section("Message aux appelants WhatsApp refusés", Icons.Filled.Chat) {
+        Text("Quand la Concentration de SAWALI refuse un appel WhatsApp, Liluvine écrit ce message à l'appelant. Il s'enregistre ici, sur le téléphone ; il est envoyé à SAWALI dès que le téléphone y est relié (« Envoi à SAWALI »). Vide : SAWALI utilise le texte de sa Concentration.", fontSize = 12.sp, color = GRIS)
+        OutlinedTextField(messageAppel, { messageAppel = it.take(MessageAppelants.MAX); bilanMessage = null }, label = { Text("Message à l'appelant") },
+            leadingIcon = { Icon(Icons.Filled.Chat, null) }, minLines = 3, maxLines = 6, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            supportingText = { Text("${messagePropre.length}/${MessageAppelants.MAX} caractères (au moins ${MessageAppelants.MIN}, ou vide)") },
+            isError = !MessageAppelants.valide(messagePropre))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+            Button({
+                Avis.enCours(c, "Enregistrement du message en cours…")
+                Reglages.messageAppelants(c, messagePropre); envoiMessage = true; bilanMessage = null
+                portee.launch { val b = withContext(Dispatchers.IO) { MessageAppelants.envoyer(c) }; envoiMessage = false; bilanMessage = b.message; version++; Avis.resultat(c, b.message) }
+            }, enabled = !envoiMessage && messageModifie && MessageAppelants.valide(messagePropre)) { Icon(Icons.Filled.Save, null); Spacer(Modifier.width(8.dp)); Text("Enregistrer") }
+            Spacer(Modifier.width(10.dp))
+            if (messageModifie) Text("Modifié, non enregistré", fontSize = 12.sp, color = Color(0xFFB45309))
+            else if (messageEnregistre.isNotEmpty() || !Reglages.messageAppelantsSync(c)) Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (Reglages.messageAppelantsSync(c)) Icons.Filled.CheckCircle else Icons.Filled.Schedule, null, tint = if (Reglages.messageAppelantsSync(c)) Vert else GRIS_CLAIR, modifier = Modifier.size(14.dp))
+                Text(if (Reglages.messageAppelantsSync(c)) " Enregistré et reçu par SAWALI" else " Enregistré ici, pas encore envoyé à SAWALI", fontSize = 11.sp, color = GRIS_CLAIR)
+            }
+        }
+        if (envoiMessage) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+        bilanMessage?.let { Text(it, fontSize = 13.sp, color = BleuNuit, modifier = Modifier.padding(top = 6.dp)) }
     }
 
     if (toutes.isEmpty()) {
