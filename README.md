@@ -5,6 +5,7 @@ Application personnelle pour se concentrer : pendant des **plages horaires** (pa
 ## Version 1.52 — Journal du pare-feu (icône VPN absente alors que les blocages sont en cours)
 - Constat du propriétaire (19/11/2026) : l'icône VPN (la clé) ne s'affiche plus alors que les blocages sont déjà en cours. Le pare-feu (niveau 3) peut ne pas s'ouvrir sans le dire : autorisation VPN absente ou reprise par un autre VPN, démarrage refusé par le système (application en arrière-plan), service tué.
 - Nouveau **journal du pare-feu** (écran principal, Niveau 3, « Actualiser » et « Copier ») : démarrage demandé, tunnel ouvert (nombre d'applications), tunnel non ouvert et pourquoi, VPN repris par une autre application, démarrage refusé par le système, service arrêté. Avant, plusieurs refus étaient avalés sans trace.
+- **1.63** : la raison du dernier arrêt de l'application (arrêt forcé, mémoire, plantage…) est notée dans le journal du pare-feu ; « Garder Concentration en vie » (Niveau 2) garde un service au premier plan pour que le système n'arrête plus l'application, ce qui désactivait l'accessibilité.
 - Le service d'accessibilité, quand le système le relance, remet **tout de suite** le pare-feu dans le bon état (avant : au prochain changement de fenêtre, au plus une fois par minute).
 - La cause exacte n'est pas établie : après un nouvel incident, lire le journal (Niveau 3) et me le transmettre.
 

@@ -132,3 +132,10 @@ Les règles permanentes du propriétaire (commits, version, commentaires, secret
 - Un code existant que l'on retouche et qui enchaîne des lectures indépendantes est parallélisé au passage. Modèles : `backend/consignes_stats.py` (6 lectures ensemble), `routes/liluvine_wa_autoreply.py` (contexte du compte + RAG métier, base de connaissances + mémoire Qdrant, lectures de consignes).
 - Cette règle prolonge la règle 7 (chargement des pages et gros calculs) : elle vaut pour TOUTES les plateformes, existantes ou à venir.
 
+
+## Le bouton d'accessibilité disparaît : cause relevée et garde en vie (1.63, propriétaire 15/12/2026 : « le bouton d'accessibilité de Concentration disparaît toujours », vidéo)
+- Constat de la vidéo : service repassé sur « Désactivé » SANS ligne « Service d'accessibilité ARRÊTÉ » dans le journal : le processus a été tué d'un coup (aucun code exécuté). Sur Xiaomi HyperOS, un ARRÊT FORCÉ (nettoyage des applications récentes, économiseur) retire le service de la liste des services activés ; le bouton d'accessibilité part avec lui.
+- `SortieProcessus.kt` (logique pure `SortieProcessusLogique`, test `SortieProcessusTest`) : à chaque démarrage du processus (`Plantage.installer`), la raison du dernier arrêt gardée par Android (`getHistoricalProcessExitReasons`, Android 11+) est écrite en français dans le journal du pare-feu et affichée au Niveau 2.
+- `ServiceGarde.kt` : service au premier plan (type `specialUse`, notification d'importance minimale « Concentration veille ») tant que le verrou est allumé et que l'option « Garder Concentration en vie » (Niveau 2, allumée par défaut, `Reglages.garde`) l'est ; remis dans l'état voulu par `Pare.appliquer`. Il ne protège pas d'un arrêt forcé demandé à la main.
+- Niveau 2 : quand l'accessibilité est coupée après avoir été active, encadré rouge (cause relevée, trois gestes : cadenas dans les récents, démarrage automatique, batterie « Pas de restriction ») avec « Réactiver », « Démarrage auto », « Fiche appli ».
+- Une application ne peut toujours pas réactiver seule l'accessibilité (voir 1.58). Si cela se reproduit : lire la ligne « Dernier arrêt de l'application : … » du journal.

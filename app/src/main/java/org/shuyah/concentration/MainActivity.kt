@@ -176,6 +176,7 @@ private fun Ecran(retour: Int) {
     var actif by remember { mutableStateOf(Reglages.actif(c)) }
     var notif by remember { mutableStateOf(Reglages.notifications(c)) }
     var verrou by remember { mutableStateOf(Reglages.verrou(c)) }
+    var garde by remember { mutableStateOf(Reglages.garde(c)) }         // 1.63 : garde en vie (service au premier plan)
     var pareFeu by remember { mutableStateOf(Reglages.pareFeu(c)) }
     var tickVpn by remember { mutableIntStateOf(0) }                     // relu après la fenêtre d'autorisation VPN
     val lanceurVpn = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { tickVpn++ }
@@ -199,7 +200,7 @@ private fun Ecran(retour: Int) {
     LaunchedEffect(okAcces) { if (okAcces) Reglages.accesDejaActif(c, true) }   // 1.58 : mémorise que l'accessibilité a déjà été active
     val okVpn = remember(retour, tickVpn, maintenant) { Pare.autorise(c) }
     // Tout changement de réglage met le pare-feu à jour (recréation du tunnel) et reprogramme les réveils
-    LaunchedEffect(actif, pareFeu, toutSauf, bloquees, autorisees, plages.toList(), okVpn) { Pare.appliquer(c, forcer = true) }
+    LaunchedEffect(actif, pareFeu, verrou, garde, toutSauf, bloquees, autorisees, plages.toList(), okVpn) { Pare.appliquer(c, forcer = true) }
     var batterieConfirmee by remember { mutableStateOf(Reglages.batterieConfirmee(c)) }
     val contacts = remember { mutableStateListOf(*Reglages.contacts(c).toTypedArray()) }
     var ajoutContact by remember { mutableStateOf(false) }
@@ -398,6 +399,28 @@ private fun Ecran(retour: Int) {
         Section("Niveau 2 · Verrou des applications", Icons.Filled.Lock) {
             LigneInterrupteur("Empêcher d'ouvrir les applications bloquées", verrou) { verrou = it; Reglages.verrou(c, it) }
             Autorisation("Service d'accessibilité « Concentration (verrou) »", okAcces) { ouvrir(c, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            // 1.63 : garde en vie. Réglage enregistré automatiquement (dit dans le libellé, confirmé par un message : règle 15)
+            LigneInterrupteur("Garder Concentration en vie en arrière-plan (petite notification permanente) · enregistré automatiquement", garde) {
+                garde = it; Reglages.garde(c, it)
+                android.widget.Toast.makeText(c, if (it) "Garde en vie activée" else "Garde en vie arrêtée", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            // 1.63 : accessibilité coupée alors qu'elle a déjà été active : on dit POURQUOI (raison gardée par Android) et quoi faire, au lieu d'une simple ligne rouge
+            val sortie = remember(retour, maintenant) { SortieProcessus.derniere(c) }
+            if (!okAcces && Reglages.accesDejaActif(c)) {
+                Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFDECEC)).padding(10.dp)) {
+                    Text("Android a désactivé le service : le verrou et le bouton d'accessibilité ont disparu.", fontSize = 13.sp, color = Rouge, fontWeight = FontWeight.Bold)
+                    Text(if (SortieProcessus.dernierArretForce(c)) "Cause relevée : l'application a été ARRÊTÉE DE FORCE (nettoyage des applications récentes, « Forcer l'arrêt » ou économiseur de Xiaomi)."
+                        else "Cause la plus fréquente sur Xiaomi : l'application est arrêtée de force (nettoyage des applications récentes ou économiseur de batterie).", fontSize = 12.sp, color = BleuNuit, modifier = Modifier.padding(top = 4.dp))
+                    Text("Pour que cela n'arrive plus : 1) dans les applications récentes, appui long sur Concentration puis le CADENAS ; 2) « Démarrage auto » activé ; 3) « Fiche appli » → Économiseur de batterie → « Pas de restriction ».",
+                        fontSize = 12.sp, color = BleuNuit, modifier = Modifier.padding(top = 4.dp))
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        Action(Icons.Filled.Lock, "Réactiver") { ouvrir(c, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                        Action(Icons.Filled.PowerSettingsNew, "Démarrage auto") { ouvrir(c, Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"))) }
+                        Action(Icons.Filled.Info, "Fiche appli") { ouvrir(c, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName))) }
+                    }
+                }
+            }
+            sortie?.let { Text(it, fontSize = 11.sp, color = Color(0xFF334155), modifier = Modifier.padding(top = 6.dp)) }
         }
 
         // ---- Niveau 3 : pare-feu ----

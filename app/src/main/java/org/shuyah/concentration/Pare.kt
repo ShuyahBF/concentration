@@ -61,7 +61,7 @@ object Pare {
     fun appliquer(c: Context, forcer: Boolean = false) {
         Plantage.installer(c)
         // Chaque étape est protégée : une erreur dans l'une (réveil, son, réseau mobile) ne doit ni faire planter l'application ni empêcher les autres
-        for (etape in listOf<() -> Unit>({ synchroniser(c, forcer) }, { programmer(c) }, { Reseau.programmer(c) }, { Reseau.programmerExpirations(c) })) {
+        for (etape in listOf<() -> Unit>({ synchroniser(c, forcer) }, { ServiceGarde.synchroniser(c) }, { programmer(c) }, { Reseau.programmer(c) }, { Reseau.programmerExpirations(c) })) {
             try { etape() } catch (e: Throwable) { ServiceVpn.erreur = "${e.javaClass.simpleName} : ${e.message}" }
         }
     }
