@@ -175,6 +175,9 @@ object Reglages {
     /** 1.58 : vrai dès que le service d'accessibilité a été vu ACTIF au moins une fois : sert à savoir qu'Android l'a COUPÉ (mise à jour) et non qu'il n'a jamais été activé. */
     fun accesDejaActif(c: Context) = p(c).getBoolean("acces_deja_actif", false)
     fun accesDejaActif(c: Context, v: Boolean) = p(c).edit().putBoolean("acces_deja_actif", v).apply()
+    /** 1.63 : « garder Concentration en vie » (service au premier plan avec notification discrète) tant que le verrou est allumé. Allumé par défaut. */
+    fun garde(c: Context) = p(c).getBoolean("garde", true)
+    fun garde(c: Context, v: Boolean) = p(c).edit().putBoolean("garde", v).apply()
     fun batterieConfirmee(c: Context) = p(c).getBoolean("batterieConfirmee", false)
     fun batterieConfirmee(c: Context, v: Boolean) = p(c).edit().putBoolean("batterieConfirmee", v).apply()
 

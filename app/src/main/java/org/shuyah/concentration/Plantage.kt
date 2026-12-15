@@ -18,6 +18,7 @@ object Plantage {
     fun installer(c: Context) {
         if (installe) return
         installe = true
+        SortieProcessus.relever(c)                               // 1.63 : note dans le journal POURQUOI l'application s'était arrêtée (arrêt forcé = accessibilité coupée)
         val contexte = c.applicationContext
         val ancien = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { fil, erreur ->

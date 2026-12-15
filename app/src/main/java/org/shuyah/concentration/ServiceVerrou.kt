@@ -49,12 +49,13 @@ class ServiceVerrou : AccessibilityService() {
     }
 
     private fun demarrer() {
+        Plantage.installer(this)                                                  // 1.63 : relève aussi la raison du dernier arrêt de l'application
         Reglages.accesDejaActif(this, true)                                       // 1.58 : le service a bien été activé (voir RappelAccessibilite)
         RappelAccessibilite.effacer(this)                                         // la notification « réactivez » n'a plus lieu d'être
         // (Re)démarrage du service d'accessibilité (le système le relance après l'avoir arrêté : économiseur de batterie, mise à jour…) : le pare-feu est remis
         // dans le bon état TOUT DE SUITE, sans attendre un changement de fenêtre (v1.52)
         JournalPare.noter(this, "Service d'accessibilité (re)démarré : contrôle immédiat du pare-feu", sansRepeter = true)
-        Thread { try { Pare.appliquer(applicationContext) } catch (e: Throwable) { } }.start()
+        Thread { try { Pare.appliquer(applicationContext) } catch (e: Throwable) { } }.start()   // remet aussi la garde en vie (1.63)
         try {
             accessibilityButtonController.registerAccessibilityButtonCallback(object : android.accessibilityservice.AccessibilityButtonController.AccessibilityButtonCallback() {
                 override fun onClicked(controller: android.accessibilityservice.AccessibilityButtonController) {

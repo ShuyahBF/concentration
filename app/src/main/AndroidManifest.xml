@@ -15,6 +15,8 @@
     <!-- Enregistrement d'écran de débogage (icône discrète) : service au premier plan de type « capture d'écran » -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- 1.63 : garde en vie (service au premier plan sans autre rôle) pour que le système n'arrête plus l'application, ce qui désactivait l'accessibilité -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Niveau 3 : reprise du planning au redémarrage du téléphone et réveils exacts au début / à la fin des plages -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -41,6 +43,10 @@
         <!-- Niveau 3 : pare-feu local (tunnel qui jette les paquets des applications bloquées) -->
         <service android:name=".ServiceVpn" android:exported="false" android:permission="android.permission.BIND_VPN_SERVICE">
             <intent-filter><action android:name="android.net.VpnService" /></intent-filter>
+        </service>
+        <!-- 1.63 : garde en vie tant que le verrou est voulu (notification discrète) -->
+        <service android:name=".ServiceGarde" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Maintient actif le verrou des applications (service d'accessibilité) entre deux plages horaires" />
         </service>
         <!-- Enregistrement d'écran de débogage : service au premier plan (mediaProjection) + partage de la vidéo (FileProvider, un fichier à la fois) -->
         <service android:name=".ServiceEnregistrementEcran" android:exported="false" android:foregroundServiceType="mediaProjection" />
