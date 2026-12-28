@@ -76,7 +76,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     }
     override fun onStop() { super.onStop(); if (!verrouEnCours) derniereSortie = System.currentTimeMillis() }
     // 1.64 : à chaque ouverture, les paiements restés en attente repartent vers SAWALI
-    override fun onStart() { super.onStart(); verrouiller(); EnvoiSawali.envoyerEnArrierePlan(this) }
+    override fun onStart() { super.onStart(); verrouiller(); EnvoiSawali.envoyerEnArrierePlan(this); RattrapageSms.lancer(this) }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)

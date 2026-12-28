@@ -93,7 +93,9 @@ internal fun OngletPaiements(retour: Int, maintenant: Long) {
     val choixFichier = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) lancer { ImportSms.importerFichier(c, uri) { lus, pay -> progres = "$lus SMS lus · $pay paiements reconnus…" } }
     }
-    val autorisationSms = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+    val autorisationSms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { reponses ->
+        val ok = reponses["android.permission.READ_SMS"] == true
+        if (ok) RattrapageSms.programmer(c)                     // 1.65 : lecture automatique dès l'autorisation
         if (ok) lancer { ImportSms.lireBoite(c) { lus, pay -> progres = "$lus SMS lus · $pay paiements reconnus…" } } else bilan = "Autorisation refusée : voir la remarque sur les « paramètres restreints » ci-dessous."
     }
 
@@ -116,8 +118,16 @@ internal fun OngletPaiements(retour: Int, maintenant: Long) {
         Autorisation("Accès aux notifications (lecture des nouveaux SMS de paiement)", acces) { ouvrir(c, Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         Text("Base : ${toutes.size} paiement(s) enregistré(s). Seuls les SMS de paiement sont conservés, uniquement sur ce téléphone ; les autres SMS sont lus puis oubliés.", fontSize = 12.sp, color = GRIS, modifier = Modifier.padding(top = 8.dp))
         if (ImportSms.lectureDirecteDisponible()) {
-            Button({ if (ImportSms.autorisationAccordee(c)) lancer { ImportSms.lireBoite(c) { lus, pay -> progres = "$lus SMS lus · $pay paiements reconnus…" } } else autorisationSms.launch("android.permission.READ_SMS") },
+            Button({ if (ImportSms.autorisationAccordee(c)) lancer { ImportSms.lireBoite(c) { lus, pay -> progres = "$lus SMS lus · $pay paiements reconnus…" } } else autorisationSms.launch(arrayOf("android.permission.READ_SMS", "android.permission.RECEIVE_SMS")) },
                 enabled = !occupe, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Icon(Icons.Filled.Inbox, null); Spacer(Modifier.width(8.dp)); Text("Lire tous les SMS de ma boîte") }
+            // 1.65 : état de la lecture automatique des nouveaux SMS
+            val recevoir = c.checkSelfPermission("android.permission.RECEIVE_SMS") == android.content.pm.PackageManager.PERMISSION_GRANTED
+            val auto = ImportSms.autorisationAccordee(c) && recevoir
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                Icon(if (auto) Icons.Filled.CheckCircle else Icons.Filled.Warning, null, tint = if (auto) Vert else Color(0xFFD64545), modifier = Modifier.size(16.dp))
+                Text(if (auto) " Lecture automatique des SMS active" else " Lecture automatique inactive : autorisez les SMS", fontSize = 12.sp, color = BleuNuit)
+            }
+            if (!auto) TextButton({ autorisationSms.launch(arrayOf("android.permission.READ_SMS", "android.permission.RECEIVE_SMS")) }) { Icon(Icons.Filled.LockOpen, null); Spacer(Modifier.width(6.dp)); Text("Autoriser la lecture des SMS") }
             Text("Si Android grise l'autorisation (« paramètre restreint ») : Réglages → Applications → Concentration → menu ⋮ → « Autoriser les paramètres restreints », puis recommencez.", fontSize = 11.sp, color = GRIS_CLAIR, modifier = Modifier.padding(top = 4.dp))
         }
         Button({ choixFichier.launch(arrayOf("text/xml", "application/xml", "text/plain", "*/*")) }, enabled = !occupe, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
