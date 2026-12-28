@@ -2,4 +2,11 @@
 <!-- Version « sms » : seule différence avec la version « standard » = l'autorisation de LIRE les SMS reçus (pour relire toute la boîte de réception et en extraire les paiements). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- 1.65 : lecture dès l'arrivée d'un SMS de paiement -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <application>
+        <receiver android:name=".RecepteurSms" android:exported="true" android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter><action android:name="android.provider.Telephony.SMS_RECEIVED" /></intent-filter>
+        </receiver>
+    </application>
 </manifest>

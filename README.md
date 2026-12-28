@@ -2,6 +2,10 @@
 
 Application personnelle pour se concentrer : pendant des **plages horaires** (par défaut 20:00 → 07:00, tous les jours), elle retarde les notifications de WhatsApp / WhatsApp Business et peut verrouiller des applications, en ne laissant que celles que l'on autorise (par exemple Claude).
 
+## Version 1.65 — lecture automatique des SMS (version « SMS »)
+- Comme auRor direct : les paiements sont lus dans la boîte de réception à l'arrivée d'un SMS, à l'ouverture et toutes les 15 minutes ; un SMS manqué par la notification est rattrapé (30 derniers jours à la première lecture).
+- Autorisations « lire » et « recevoir » les SMS à accorder une fois. La version « standard » est inchangée.
+
 ## Version 1.64 — l'envoi à SAWALI réessaie tout seul
 - Constat (28/12/2026) : un paiement restait en attente sans message quand l'unique envoi automatique échouait.
 - Nouvel essai confié à Android dès que le réseau est disponible (attente croissante), et à chaque ouverture de l'application.

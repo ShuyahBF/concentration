@@ -33,6 +33,9 @@ object Reglages {
         e.apply()
     }
     fun noterEchec(c: Context, message: String) = p(c).edit().putString("sawali_erreur", message.take(200)).putLong("sawali_erreur_le", System.currentTimeMillis()).apply()
+    // 1.65 : dernière lecture automatique de la boîte de réception (version « SMS »)
+    fun smsLusLe(c: Context) = p(c).getLong("sms_lus_le", 0L)
+    fun smsLusLe(c: Context, ms: Long) = p(c).edit().putLong("sms_lus_le", ms).apply()
     fun sawaliAuto(c: Context) = p(c).getBoolean("sawali_auto", true)
     fun sawaliAuto(c: Context, v: Boolean) = p(c).edit().putBoolean("sawali_auto", v).apply()
 
