@@ -2,6 +2,12 @@
 
 Application personnelle pour se concentrer : pendant des **plages horaires** (par défaut 20:00 → 07:00, tous les jours), elle retarde les notifications de WhatsApp / WhatsApp Business et peut verrouiller des applications, en ne laissant que celles que l'on autorise (par exemple Claude).
 
+## Version 1.64 — l'envoi à SAWALI réessaie tout seul
+- Constat (28/12/2026) : un paiement restait en attente sans message quand l'unique envoi automatique échouait.
+- Nouvel essai confié à Android dès que le réseau est disponible (attente croissante), et à chaque ouverture de l'application.
+- Après un envoi : nombre enregistré / déjà connu / ignoré par SAWALI, et le paiement le plus récent parti.
+- « Envoi à SAWALI » affiche le dernier envoi réussi, le dernier échec avec sa raison, et un bouton « Actualiser ».
+
 ## Version 1.52 — Journal du pare-feu (icône VPN absente alors que les blocages sont en cours)
 - Constat du propriétaire (19/11/2026) : l'icône VPN (la clé) ne s'affiche plus alors que les blocages sont déjà en cours. Le pare-feu (niveau 3) peut ne pas s'ouvrir sans le dire : autorisation VPN absente ou reprise par un autre VPN, démarrage refusé par le système (application en arrière-plan), service tué.
 - Nouveau **journal du pare-feu** (écran principal, Niveau 3, « Actualiser » et « Copier ») : démarrage demandé, tunnel ouvert (nombre d'applications), tunnel non ouvert et pourquoi, VPN repris par une autre application, démarrage refusé par le système, service arrêté. Avant, plusieurs refus étaient avalés sans trace.

@@ -22,6 +22,17 @@ object Reglages {
     fun messageAppelantsEnvoye(c: Context) = p(c).getString("message_appelants_envoye", "") ?: ""
     fun messageAppelantsEnvoye(c: Context, v: String) = p(c).edit().putString("message_appelants_envoye", v).putBoolean("message_appelants_sync", true).apply()
     fun messageAppelantsSync(c: Context) = p(c).getBoolean("message_appelants_sync", true)
+    // 1.64 : suivi de l'envoi à SAWALI (dernier envoi réussi, dernier échec), affiché dans « Envoi à SAWALI »
+    fun envoiSucces(c: Context) = p(c).getLong("sawali_ok_le", 0L)
+    fun envoiErreur(c: Context) = p(c).getString("sawali_erreur", "") ?: ""
+    fun envoiErreurLe(c: Context) = p(c).getLong("sawali_erreur_le", 0L)
+    /** Envoi réussi : l'ancien échec est effacé ; la date n'avance que si des paiements sont réellement partis. */
+    fun noterSucces(c: Context, envoyes: Int) {
+        val e = p(c).edit().remove("sawali_erreur").remove("sawali_erreur_le")
+        if (envoyes > 0) e.putLong("sawali_ok_le", System.currentTimeMillis())
+        e.apply()
+    }
+    fun noterEchec(c: Context, message: String) = p(c).edit().putString("sawali_erreur", message.take(200)).putLong("sawali_erreur_le", System.currentTimeMillis()).apply()
     fun sawaliAuto(c: Context) = p(c).getBoolean("sawali_auto", true)
     fun sawaliAuto(c: Context, v: Boolean) = p(c).edit().putBoolean("sawali_auto", v).apply()
 

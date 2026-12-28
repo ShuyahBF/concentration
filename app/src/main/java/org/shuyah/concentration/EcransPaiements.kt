@@ -151,6 +151,16 @@ internal fun OngletPaiements(retour: Int, maintenant: Long) {
         }
         Text("Adresse, identifiant et clé ne sont enregistrés qu'avec le bouton « Enregistrer et envoyer maintenant » ci-dessous.", fontSize = 11.sp, color = GRIS_CLAIR, modifier = Modifier.padding(top = 4.dp))
         Text("$enAttente paiement(s) en attente d'envoi.", fontSize = 13.sp, color = BleuNuit, modifier = Modifier.padding(top = 6.dp))
+        // 1.64 : dernier envoi réussi et dernier échec (avec sa raison) ; « Actualiser » relit ces informations
+        val suivi = remember(version, envoiEnCours) { Triple(Reglages.envoiSucces(c), Reglages.envoiErreur(c), Reglages.envoiErreurLe(c)) }
+        val quand = { ms: Long -> SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.FRANCE).format(java.util.Date(ms)) }
+        if (suivi.first > 0) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+            Icon(Icons.Filled.CheckCircle, null, tint = Vert, modifier = Modifier.size(16.dp)); Text(" Dernier envoi réussi : ${quand(suivi.first)}", fontSize = 12.sp, color = BleuNuit)
+        }
+        if (suivi.second.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+            Icon(Icons.Filled.Warning, null, tint = Color(0xFFD64545), modifier = Modifier.size(16.dp)); Text(" Dernier échec (${quand(suivi.third)}) : ${suivi.second}", fontSize = 12.sp, color = Color(0xFFD64545))
+        }
+        TextButton({ version++; Avis.resultat(c, "Actualisé : ${Historique.de(c).nombreNonEnvoyes()} paiement(s) en attente d'envoi.") }) { Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(6.dp)); Text("Actualiser") }
         Button({
             Reglages.sawali(c, urlSawali, sourceSawali, cleSawali)
             envoiEnCours = true; messageEnvoi = null

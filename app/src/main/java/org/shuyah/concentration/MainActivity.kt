@@ -75,7 +75,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             surEchec = { message -> verrouEnCours = false; android.widget.Toast.makeText(this, "Concentration est verrouillée : $message", android.widget.Toast.LENGTH_LONG).show(); finish() })
     }
     override fun onStop() { super.onStop(); if (!verrouEnCours) derniereSortie = System.currentTimeMillis() }
-    override fun onStart() { super.onStart(); verrouiller() }
+    // 1.64 : à chaque ouverture, les paiements restés en attente repartent vers SAWALI
+    override fun onStart() { super.onStart(); verrouiller(); EnvoiSawali.envoyerEnArrierePlan(this) }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
