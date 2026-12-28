@@ -139,3 +139,6 @@ Les règles permanentes du propriétaire (commits, version, commentaires, secret
 - `ServiceGarde.kt` : service au premier plan (type `specialUse`, notification d'importance minimale « Concentration veille ») tant que le verrou est allumé et que l'option « Garder Concentration en vie » (Niveau 2, allumée par défaut, `Reglages.garde`) l'est ; remis dans l'état voulu par `Pare.appliquer`. Il ne protège pas d'un arrêt forcé demandé à la main.
 - Niveau 2 : quand l'accessibilité est coupée après avoir été active, encadré rouge (cause relevée, trois gestes : cadenas dans les récents, démarrage automatique, batterie « Pas de restriction ») avec « Réactiver », « Démarrage auto », « Fiche appli ».
 - Une application ne peut toujours pas réactiver seule l'accessibilité (voir 1.58). Si cela se reproduit : lire la ligne « Dernier arrêt de l'application : … » du journal.
+
+## Variante publiée dans ShuyahStore (propriétaire, 28/12/2026)
+- ShuyahStore publie désormais la saveur « sms » (lecture des SMS de paiement), et non plus « standard » : `gradle :app:assembleSmsRelease`. Cette règle remplace « saveur standard ».

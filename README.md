@@ -2,6 +2,9 @@
 
 Application personnelle pour se concentrer : pendant des **plages horaires** (par défaut 20:00 → 07:00, tous les jours), elle retarde les notifications de WhatsApp / WhatsApp Business et peut verrouiller des applications, en ne laissant que celles que l'on autorise (par exemple Claude).
 
+## Version 1.66 — ShuyahStore publie la variante « SMS »
+- Décision du propriétaire (28/12/2026) : la version publiée dans ShuyahStore est désormais celle qui lit les SMS. Elle s'installe par-dessus l'ancienne (mêmes données).
+
 ## Version 1.65 — lecture automatique des SMS (version « SMS »)
 - Comme auRor direct : les paiements sont lus dans la boîte de réception à l'arrivée d'un SMS, à l'ouverture et toutes les 15 minutes ; un SMS manqué par la notification est rattrapé (30 derniers jours à la première lecture).
 - Autorisations « lire » et « recevoir » les SMS à accorder une fois. La version « standard » est inchangée.
