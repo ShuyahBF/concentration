@@ -25,7 +25,7 @@ object EnvoiSawali {
     private val JSON = "application/json; charset=utf-8".toMediaType()
 
     /** Bilan d'un envoi : paiements envoyés pendant cet appel, restant à envoyer, message lisible. */
-    data class Bilan(val envoyes: Int, val restants: Int, val message: String, val reussi: Boolean)
+    data class Bilan(val envoyes: Int, val restants: Int, val message: String, val reussi: Boolean, val reessayer: Boolean = false)
 
     /** Texte JSON correctement échappé (guillemets, barres obliques inverses, retours à la ligne, caractères de contrôle). */
     fun echapper(s: String): String = buildString {
@@ -56,29 +56,70 @@ object EnvoiSawali {
         else -> "réponse inattendue ($code)"
     }
 
-    /** Envoie TOUS les paiements en attente, par lots de 300 ; s'arrête au premier échec (le reste partira au prochain essai). Bloquant : à appeler hors de l'écran. */
+    /** Réponse de SAWALI : (enregistrés, déjà connus, ignorés). */
+    data class Recu(val acceptees: Int, val doublons: Int, val ignorees: Int)
+
+    fun lireReponse(corps: String): Recu? = try {
+        org.json.JSONObject(corps).let { Recu(it.getInt("acceptees"), it.getInt("doublons"), it.getInt("ignorees")) }
+    } catch (e: Exception) { null }
+
+    /** Message après un envoi réussi : ce que SAWALI a fait, et le paiement le plus récent qui est parti (date, sens, montant). */
+    fun messageSucces(total: Int, recu: Recu, dernierMs: Long, genre: String, montant: Long): String {
+        val date = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.FRANCE).format(java.util.Date(dernierMs))
+        val sens = if (genre == "RECETTE") "reçu" else "payé"
+        return "$total paiement(s) envoyé(s) à SAWALI : ${recu.acceptees} enregistré(s), ${recu.doublons} déjà connu(s), ${recu.ignorees} ignoré(s). Le plus récent : $date, $sens $montant FCFA."
+    }
+
+    /** Un échec vaut-il un nouvel essai automatique ? Oui sans réseau (null), serveur indisponible ou saturé ; non si la clé est refusée ou l'envoi mal formé. */
+    fun reessayable(code: Int?) = code == null || code == 408 || code == 429 || code >= 500
+
+    /** Envoie les paiements en attente et note le résultat (affiché à l'écran : un échec n'est plus jamais silencieux). */
     @Synchronized fun envoyer(c: Context): Bilan {
+        val bilan = envoyerLots(c)
+        if (bilan.reussi) Reglages.noterSucces(c, bilan.envoyes)
+        else if (configure(Reglages.sawaliSource(c), Reglages.sawaliCle(c))) Reglages.noterEchec(c, bilan.message)
+        return bilan
+    }
+
+    /** Envoie TOUS les paiements en attente, par lots de 300 ; s'arrête au premier échec (le reste partira au prochain essai). Bloquant : à appeler hors de l'écran. */
+    private fun envoyerLots(c: Context): Bilan {
         val source = Reglages.sawaliSource(c); val cle = Reglages.sawaliCle(c)
         val base = Historique.de(c)
         if (!configure(source, cle)) return Bilan(0, base.nombreNonEnvoyes(), "Envoi non configuré : saisissez l'identifiant et la clé donnés par SAWALI.", false)
         var total = 0
+        var recu = Recu(0, 0, 0)
+        var dernier: Paiements.Paiement? = null
         while (true) {
             val lot = base.nonEnvoyes(LOT)
-            if (lot.isEmpty()) return Bilan(total, 0, if (total == 0) "Rien à envoyer : tout est déjà dans SAWALI." else "$total paiement(s) envoyé(s) à SAWALI.", true)
+            if (lot.isEmpty()) return Bilan(total, 0, dernier?.let { messageSucces(total, recu, it.recuLeMs, it.genre, it.montant) } ?: "Rien à envoyer : tout est déjà dans SAWALI.", true)
+            var reponse: Recu? = null
             val code = try {
                 val requete = Request.Builder().url(adresse(Reglages.sawaliUrl(c)) + "/api/transactions-sms/v1/envoi").header("X-Source", source).header("X-Cle", cle)
                     .post(corpsJson(lot).toRequestBody(JSON)).build()
-                http.newCall(requete).execute().use { it.code }
-            } catch (e: Exception) { return Bilan(total, base.nombreNonEnvoyes(), "réseau indisponible : " + (e.message ?: e.javaClass.simpleName), false) }
-            if (code != 200) return Bilan(total, base.nombreNonEnvoyes(), messageHttp(code), false)
+                http.newCall(requete).execute().use { if (it.code == 200) reponse = lireReponse(it.body?.string().orEmpty()); it.code }
+            } catch (e: Exception) { return Bilan(total, base.nombreNonEnvoyes(), "réseau indisponible : " + (e.message ?: e.javaClass.simpleName), false, reessayable(null)) }
+            if (code != 200) return Bilan(total, base.nombreNonEnvoyes(), messageHttp(code), false, reessayable(code))
             base.marquerEnvoyes(lot.map { it.id }); total += lot.size
+            reponse?.let { recu = Recu(recu.acceptees + it.acceptees, recu.doublons + it.doublons, recu.ignorees + it.ignorees) }
+            dernier = (lot + listOfNotNull(dernier)).maxByOrNull { it.recuLeMs }
         }
     }
 
-    /** Envoi en arrière-plan (nouveau paiement reçu, lecture de SMS passés terminée) : seulement si c'est configuré et activé ; ne bloque jamais l'appelant. */
+    /**
+     * Envoi en arrière-plan (nouveau paiement reçu, lecture de SMS passés, ouverture de l'application) : seulement si c'est configuré, activé et s'il y a
+     * quelque chose à envoyer ; ne bloque jamais l'appelant. 1.64 : un nouvel essai est d'abord confié à Android (ServiceReessaiEnvoi) : il reste
+     * programmé même si l'application est arrêtée pendant l'envoi ou si le réseau manque, et il est annulé dès que l'envoi a réussi.
+     */
     fun envoyerEnArrierePlan(c: Context) {
         val app = c.applicationContext
         if (!Reglages.sawaliAuto(app) || !configure(Reglages.sawaliSource(app), Reglages.sawaliCle(app))) return
-        Thread { try { envoyer(app) } catch (e: Exception) { /* réessayé au prochain paiement ou au bouton « Envoyer maintenant » */ } }.start()
+        Thread {
+            try {
+                if (Historique.de(app).nombreNonEnvoyes() == 0) return@Thread
+                ServiceReessaiEnvoi.programmer(app)
+                val b = envoyer(app)
+                if (b.reessayer) ServiceReessaiEnvoi.programmer(app) else ServiceReessaiEnvoi.annuler(app)
+            } catch (e: Exception) { /* le nouvel essai programmé reprendra */ }
+        }.start()
     }
 }

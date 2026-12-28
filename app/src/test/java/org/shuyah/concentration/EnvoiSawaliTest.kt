@@ -19,6 +19,18 @@ class EnvoiSawaliTest {
         assertEquals("{\"paiements\":[]}", EnvoiSawali.corpsJson(emptyList()))
     }
 
+    @Test fun nouvelEssaiSelonLErreur() {
+        for (code in listOf(null, 408, 429, 500, 503)) assertTrue("$code", EnvoiSawali.reessayable(code))     // passager : on réessaie
+        for (code in listOf(401, 403, 404, 422)) assertFalse("$code", EnvoiSawali.reessayable(code))          // réglage à corriger : inutile d'insister
+    }
+
+    @Test fun reponseDeSawali() {
+        assertEquals(EnvoiSawali.Recu(1, 0, 0), EnvoiSawali.lireReponse("{\"acceptees\":1,\"doublons\":0,\"ignorees\":0}"))
+        assertNull(EnvoiSawali.lireReponse("erreur"))
+        val m = EnvoiSawali.messageSucces(1, EnvoiSawali.Recu(0, 1, 0), 1794573540000L, "RECETTE", 2000)
+        assertTrue(m.contains("1 déjà connu(s)")); assertTrue(m.contains("reçu 2000 FCFA"))
+    }
+
     @Test fun reglagesEtAdresse() {
         assertTrue(EnvoiSawali.configure("a1b2c3d4", "x".repeat(20))); assertFalse(EnvoiSawali.configure("", "x".repeat(20))); assertFalse(EnvoiSawali.configure("a1b2c3d4", "court"))
         assertEquals("https://api.sawalismartsystems.com", EnvoiSawali.adresse("  ")); assertEquals("https://x.bf", EnvoiSawali.adresse(" https://x.bf/ "))

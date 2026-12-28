@@ -53,6 +53,8 @@
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fichiers" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/chemins_fichiers" />
         </provider>
+        <!-- 1.64 : nouvel essai d'envoi des paiements à SAWALI dès qu'un réseau est disponible -->
+        <service android:name=".ServiceReessaiEnvoi" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name=".RecepteurReseau" android:exported="false" />
         <receiver android:name=".RecepteurExpiration" android:exported="false" />
         <!-- « J'attends un paiement » : contrôle 30 minutes plus tard, notification si rien n'est arrivé -->
